@@ -100,4 +100,4 @@ public abstract class CommandManager {
 }
 ```
 Note that you will typically declare such annotated lookup methods with a concrete stub implementation, in order for them to be compatible with Spring’s component scanning rules where abstract classes get ignored by default. This limitation does not apply in case of explicitly registered or explicitly imported bean classes.
-##  The end.   
+##  The end  .   

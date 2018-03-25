@@ -33,79 +33,72 @@ The preceding is not desirable, because the business code is aware of and couple
 # Lookup method injection
 Lookup method injection is the ability of the container to override methods on container managed beans, to return the lookup result for another named bean in the container. The lookup typically involves a prototype bean as in the scenario described in the preceding section. The Spring Framework implements this method injection by using bytecode generation from the CGLIB library to generate dynamically a subclass that overrides the method.
 
-##Note
+## Note
 * For this dynamic subclassing to work, the class that the Spring bean container will subclass cannot be final, and the method to be overridden cannot be final either.
 * Unit-testingaclassthathasanabstractmethodrequiresyoutosubclasstheclassyourself and to supply a stub implementation of the abstract method.
 * Concretemethodsarealsonecessaryforcomponentscanningwhichrequiresconcreteclasses to pick up.
 * Afurtherkeylimitationisthatlookupmethodswon’tworkwithfactorymethodsandinparticular not with @Bean methods in configuration classes, since the container is not in charge of creating the instance in that case and therefore cannot create a runtime-generated subclass on the fly.
 
 Looking at the CommandManager class in the previous code snippet, you see that the Spring container will dynamically override the implementation of the createCommand() method. Your CommandManager class will not have any Spring dependencies, as can be seen in the reworked example:
-
+```java
 package fiona.apple;
 // no more Spring imports!
 public abstract class CommandManager {
-  public Object process(Object commandState) {
-  // grab a new instance of the appropriate Command interface Command command = createCommand();
-  // set the state on the (hopefully brand new) Command instance command.setState(commandState);
-    return command.execute();
-  }
-  // okay... but where is the implementation of this method?
+    public Object process(Object commandState) {
+    // grab a new instance of the appropriate Command interface Command command = createCommand();
+    // set the state on the (hopefully brand new) Command instance command.setState(commandState);
+          return command.execute();
+    }
+    // okay... but where is the implementation of this method?
 
-  protected abstract Command createCommand();
+    protected abstract Command createCommand();
 }
-
+```
 In the client class containing the method to be injected (the CommandManager in this case), the method to be injected requires a signature of the following form:
 
- <public|protected> [abstract] <return-type> theMethodName(no-arguments);
+   <public|protected> [abstract] <return-type> theMethodName(no-arguments);
 
 If the method is abstract, the dynamically-generated subclass implements the method. Otherwise, the dynamically-generated subclass overrides the concrete method defined in the original class. For example:
 
+```java
 <!-- a stateful bean deployed as a prototype (non-singleton) -->
 <bean id="myCommand" class="fiona.apple.AsyncCommand" scope="prototype"> 
-  <!-- inject dependencies here as required -->
+    <!-- inject dependencies here as required -->
 </bean>
 <!-- commandProcessor uses statefulCommandHelper -->
 <bean id="commandManager" class="fiona.apple.CommandManager"> 
-  <lookup-method name="createCommand" bean="myCommand"/>
+    <lookup-method name="createCommand" bean="myCommand"/>
 </bean>
-
+```
 
 The bean identified as commandManager calls its own method createCommand() whenever it needs a new instance of the myCommand bean. You must be careful to deploy the myCommand bean as a prototype, if that is actually what is needed. If it is as a singleton, the same instance of the myCommand bean is returned each time.
 
 
 Alternatively, within the annotation-based component model, you may declare a lookup method through the @Lookup annotation:
-    <public|protected> [abstract] <return-type> theMethodName(no-arguments);
- 
-<!-- a stateful bean deployed as a prototype (non-singleton) -->
-<bean id="myCommand" class="fiona.apple.AsyncCommand" scope="prototype">
- <!-- inject dependencies here as required -->
-</bean>
-<!-- commandProcessor uses statefulCommandHelper -->
-<bean id="commandManager" class="fiona.apple.CommandManager">
- <lookup-method name="createCommand" bean="myCommand"/>
-</bean>
- 
+```java
 public abstract class CommandManager {
-public Object process(Object commandState) { 
-  Command command = createCommand();
-  command.setState(commandState);
- return command.execute();
+    public Object process(Object commandState) { 
+        Command command = createCommand();
+        command.setState(commandState);
+        return command.execute();
+    }
+    @Lookup("myCommand")
+    protected abstract Command createCommand(); 
 }
-  @Lookup("myCommand")
-  protected abstract Command createCommand(); 
-}
+```
 
 Or, more idiomatically, you may rely on the target bean getting resolved against the declared return type of the lookup method:
-
+```java
 public abstract class CommandManager {
-  public Object process(Object commandState) { 
-    MyCommand command = createCommand(); 
-    command.setState(commandState);
-    return command.execute();
-  }
-  @Lookup
-  protected abstract MyCommand createCommand(); 
+    public Object process(Object commandState) { 
+        MyCommand command = createCommand(); 
+        command.setState(commandState);
+        return command.execute();
+    }
+    @Lookup
+    protected abstract MyCommand createCommand(); 
 }
+```
 Note that you will typically declare such annotated lookup methods with a concrete stub implementation, in order for them to be compatible with Spring’s component scanning rules where abstract classes get ignored by default. This limitation does not apply in case of explicitly registered or explicitly imported bean classes.
 
 

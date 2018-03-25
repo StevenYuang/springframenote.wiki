@@ -9,8 +9,8 @@ import org.springframework.beans.BeansException; <br>
 import org.springframework.context.ApplicationContext; <br>
 import org.springframework.context.ApplicationContextAware;<br>
 public class CommandManager implements ApplicationContextAware {<br>
-  private ApplicationContext applicationContext;<br>
-  public Object process(Map commandState) {<br>
+&nbsp;&nbsp;private ApplicationContext applicationContext;<br>
+>  public Object process(Map commandState) {<br>
     // grab a new instance of the appropriate Command<br>
   Command command = createCommand();
     // set the state on the (hopefully brand new) Command instance command.setState(commandState);
